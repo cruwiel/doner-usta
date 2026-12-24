@@ -2,12 +2,16 @@ extends Control
 
 const DonerSpitScript := preload("res://scripts/systems/doner_spit.gd")
 const OrderManagerScript := preload("res://scripts/systems/order_manager.gd")
+const PrepBoardScript := preload("res://scripts/systems/prep_board.gd")
+const EsnafThemeScript := preload("res://scripts/ui/esnaf_theme.gd")
 
 const BREADS: Array[String] = ["Lavaş", "Ekmek", "Tombik"]
 const TOPPINGS: Array[String] = ["Patates", "Turşu", "Domates", "Soğan", "Acı Sos"]
 const MAX_SLICES_PER_ORDER: int = 3
 
 @onready var top_stats_label: Label = %TopStatsLabel
+@onready var customer_portrait: TextureRect = %CustomerPortrait
+@onready var portrait_fallback: Label = %PortraitFallback
 @onready var customer_name_label: Label = %CustomerNameLabel
 @onready var order_label: Label = %OrderLabel
 @onready var patience_bar: ProgressBar = %PatienceBar
@@ -17,6 +21,7 @@ const MAX_SLICES_PER_ORDER: int = 3
 @onready var heat_med_btn: Button = %HeatMedBtn
 @onready var heat_high_btn: Button = %HeatHighBtn
 @onready var bread_box: HBoxContainer = %BreadBox
+@onready var prep_board: PrepBoardScript = %PrepBoard
 @onready var toppings_grid: GridContainer = %ToppingsGrid
 @onready var tray_label: Label = %TrayLabel
 @onready var clear_tray_btn: Button = %ClearTrayBtn
@@ -37,13 +42,19 @@ var _day_upset: int = 0
 var _is_day_closed: bool = false
 
 var _chosen_bread: String = "Lavaş"
-var _chosen_toppings: Array[String] = []
+var _active_topping: String = ""
 var _sliced_tray: Array[Dictionary] = []
 var _bread_buttons: Dictionary = {}
 var _topping_buttons: Dictionary = {}
+var _portraits: Dictionary = {}
 
 
 func _ready() -> void:
+	theme = EsnafThemeScript.build_theme()
+	EsnafThemeScript.style_primary_action(serve_btn)
+	EsnafThemeScript.style_primary_action(next_day_btn)
+
+	_load_portraits()
 	_build_bread_buttons()
 	_build_topping_buttons()
 
@@ -53,6 +64,7 @@ func _ready() -> void:
 
 	doner_spit.slice_produced.connect(_on_slice_produced)
 	doner_spit.spit_emptied.connect(_on_spit_emptied)
+	prep_board.topping_added.connect(_on_topping_added)
 
 	clear_tray_btn.pressed.connect(_clear_prep)
 	serve_btn.pressed.connect(_on_serve_pressed)
@@ -64,12 +76,33 @@ func _ready() -> void:
 	_begin_service_day()
 
 
+func _load_portraits() -> void:
+	for cust_id in ["arda", "selma", "kemal", "turgay", "muzeyyen"]:
+		var path: String = "res://assets/art/portrait_%s.jpg" % cust_id
+		if ResourceLoader.exists(path):
+			var tex: Resource = load(path)
+			if tex is Texture2D:
+				_portraits[cust_id] = tex
+
+
+func _update_portrait(cust_id: String, cust_name: String) -> void:
+	if _portraits.has(cust_id):
+		customer_portrait.texture = _portraits[cust_id]
+		customer_portrait.visible = true
+		portrait_fallback.visible = false
+	else:
+		customer_portrait.visible = false
+		portrait_fallback.text = cust_name.substr(0, 1).to_upper()
+		portrait_fallback.visible = true
+
+
 func _build_bread_buttons() -> void:
 	for b in BREADS:
 		var btn: Button = Button.new()
 		btn.text = b
 		btn.toggle_mode = true
-		btn.custom_minimum_size = Vector2(96, 44)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 40)
 		btn.pressed.connect(func() -> void: _select_bread(b))
 		bread_box.add_child(btn)
 		_bread_buttons[b] = btn
@@ -81,8 +114,9 @@ func _build_topping_buttons() -> void:
 		var btn: Button = Button.new()
 		btn.text = t
 		btn.toggle_mode = true
-		btn.custom_minimum_size = Vector2(110, 42)
-		btn.toggled.connect(func(pressed: bool) -> void: _toggle_topping(t, pressed))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 38)
+		btn.pressed.connect(func() -> void: _select_topping_tool(t))
 		toppings_grid.add_child(btn)
 		_topping_buttons[t] = btn
 
@@ -127,6 +161,7 @@ func _load_current_customer() -> void:
 		_close_day()
 		return
 	var order: Dictionary = _order_queue[_current_order_idx]
+	_update_portrait(str(order["customer_id"]), str(order["customer_name"]))
 	customer_name_label.text = "%s (%s)  •  %d/%d" % [
 		str(order["customer_name"]),
 		str(order["customer_role"]),
@@ -152,13 +187,33 @@ func _select_bread(bread: String) -> void:
 	_chosen_bread = bread
 	for k in _bread_buttons.keys():
 		(_bread_buttons[k] as Button).button_pressed = (k == bread)
+	if prep_board != null:
+		prep_board.set_bread(_chosen_bread)
 
 
-func _toggle_topping(topping: String, pressed: bool) -> void:
-	if pressed and not _chosen_toppings.has(topping):
-		_chosen_toppings.append(topping)
-	elif not pressed and _chosen_toppings.has(topping):
-		_chosen_toppings.erase(topping)
+func _select_topping_tool(topping: String) -> void:
+	if _active_topping == topping:
+		_active_topping = ""
+	else:
+		_active_topping = topping
+	for k in _topping_buttons.keys():
+		(_topping_buttons[k] as Button).button_pressed = (k == _active_topping)
+	if prep_board != null:
+		prep_board.set_active_topping(_active_topping)
+	if _active_topping != "":
+		reaction_label.text = "Elinde: %s — Lavaşın/ekmeğin üstünde sürükleyerek ekle!" % _active_topping
+	else:
+		reaction_label.text = "Malzeme bırakıldı."
+
+
+func _on_topping_added(_topping_name: String, _total_count: int) -> void:
+	_refresh_tray()
+
+
+func _sync_board() -> void:
+	if prep_board != null:
+		prep_board.set_bread(_chosen_bread)
+		prep_board.set_meat_slices(_sliced_tray)
 
 
 func _on_slice_produced(cook_state: String, thickness: String, _amount: int) -> void:
@@ -172,6 +227,7 @@ func _on_slice_produced(cook_state: String, thickness: String, _amount: int) -> 
 		"thickness": thickness,
 	})
 	_refresh_tray()
+	_sync_board()
 	var cook_tr: String = doner_spit.get_cook_label_tr(cook_state)
 	var thick_tr: String = "İnce" if thickness == "thin" else "Kalın"
 	reaction_label.text = "Kesildi: %s • %s" % [cook_tr, thick_tr]
@@ -184,35 +240,51 @@ func _on_spit_emptied() -> void:
 
 
 func _refresh_tray() -> void:
-	if _sliced_tray.is_empty():
-		tray_label.text = "Tezgâhta et yok — dönerden aşağı kaydırarak kes."
-		return
-	var parts: PackedStringArray = PackedStringArray()
-	for s in _sliced_tray:
-		var c_tr: String = doner_spit.get_cook_label_tr(str(s["cook"]))
-		var t_tr: String = "ince" if str(s["thickness"]) == "thin" else "kalın"
-		parts.append("%s (%s)" % [c_tr, t_tr])
-	tray_label.text = "Et (%d/%d): %s" % [_sliced_tray.size(), MAX_SLICES_PER_ORDER, " • ".join(parts)]
+	var meat_text: String = "Et yok"
+	if not _sliced_tray.is_empty():
+		var parts: PackedStringArray = PackedStringArray()
+		for s in _sliced_tray:
+			var c_tr: String = doner_spit.get_cook_label_tr(str(s["cook"]))
+			var t_tr: String = "ince" if str(s["thickness"]) == "thin" else "kalın"
+			parts.append("%s (%s)" % [c_tr, t_tr])
+		meat_text = "Et (%d/%d): %s" % [_sliced_tray.size(), MAX_SLICES_PER_ORDER, " • ".join(parts)]
+
+	var top_parts: PackedStringArray = PackedStringArray()
+	if prep_board != null:
+		var counts: Dictionary = prep_board.get_topping_counts()
+		for k in counts.keys():
+			top_parts.append("%s: %d" % [str(k), int(counts[k])])
+
+	if top_parts.is_empty():
+		tray_label.text = meat_text
+	else:
+		tray_label.text = "%s  |  %s" % [meat_text, ", ".join(top_parts)]
 
 
 func _clear_prep() -> void:
 	_sliced_tray.clear()
-	_chosen_toppings.clear()
+	_active_topping = ""
 	for k in _topping_buttons.keys():
 		(_topping_buttons[k] as Button).button_pressed = false
+	if prep_board != null:
+		prep_board.clear_all()
+		prep_board.set_active_topping("")
 	_select_bread("Lavaş")
 	_refresh_tray()
+	_sync_board()
 
 
 func _on_serve_pressed() -> void:
 	if _is_day_closed or _current_order_idx >= _order_queue.size():
 		return
 	var order: Dictionary = _order_queue[_current_order_idx]
-	var result: Dictionary = OrderManagerScript.evaluate_order(order, _chosen_bread, _chosen_toppings, _sliced_tray)
+	var counts: Dictionary = prep_board.get_topping_counts()
+	var result: Dictionary = OrderManagerScript.evaluate_order(order, _chosen_bread, counts, _sliced_tray)
 	if str(result.get("tag", "")) == "no_meat":
 		reaction_label.text = str(result["reaction"])
 		return
 
+	prep_board.trigger_wrap_flash()
 	var payment: int = int(result["payment"])
 	var rep_delta: int = int(result["reputation_delta"])
 	GameState.add_money(payment)

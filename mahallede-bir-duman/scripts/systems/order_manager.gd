@@ -95,7 +95,7 @@ static func create_day_queue(count: int = 5) -> Array[Dictionary]:
 static func evaluate_order(
 	order: Dictionary,
 	chosen_bread: String,
-	chosen_toppings: Array[String],
+	topping_counts: Dictionary,
 	meat_slices: Array[Dictionary]
 ) -> Dictionary:
 	var base_price: int = int(order.get("base_price", 80))
@@ -126,12 +126,16 @@ static func evaluate_order(
 	var bread_match: bool = chosen_bread == str(order.get("bread", ""))
 	var wanted_list: Array = order.get("toppings", [])
 	var missing_count: int = 0
+	var light_count: int = 0
 	var extra_count: int = 0
 	for w in wanted_list:
-		if not chosen_toppings.has(str(w)):
+		var c: int = int(topping_counts.get(str(w), 0))
+		if c == 0:
 			missing_count += 1
-	for c in chosen_toppings:
-		if not wanted_list.has(c):
+		elif c < 2:
+			light_count += 1
+	for k in topping_counts.keys():
+		if int(topping_counts[k]) > 0 and not wanted_list.has(str(k)):
 			extra_count += 1
 
 	if raw_count > 0:
@@ -156,7 +160,8 @@ static func evaluate_order(
 	if not bread_match:
 		score -= 22
 	score -= missing_count * 12
-	score -= extra_count * 8
+	score -= light_count * 5
+	score -= extra_count * 10
 	score -= thick_count * 6
 	if crispy_count > 0:
 		score += 10
@@ -171,8 +176,12 @@ static func evaluate_order(
 		reaction = str(order.get("good_line", "Harika olmuş usta!"))
 	elif not bread_match:
 		reaction = "Ben %s istemiştim ama idare eder." % str(order.get("bread", ""))
-	elif missing_count > 0 or extra_count > 0:
-		reaction = "Malzemeler tam istediğim gibi değil ama tadı fena değil."
+	elif extra_count > 0:
+		reaction = "İstemediğim malzeme girmiş ama yine de yedim."
+	elif missing_count > 0:
+		reaction = "Bazı malzemeler eksik kalmış usta."
+	elif light_count > 0:
+		reaction = "Malzemeyi biraz cimri koymuşsun be usta!"
 	else:
 		reaction = "İyiydi usta, biraz daha çıtır olsa tam olur."
 
