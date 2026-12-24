@@ -23,14 +23,22 @@ jobs:
 
       - name: Install Godot 4.8 & iOS export templates
         run: |
-          GODOT_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
-          TPZ_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          curl -sSL -o /tmp/godot.zip "${GODOT_URL}"
+          ARCH=$(uname -m)
+          if [ "${ARCH}" = "arm64" ]; then
+            GODOT_ASSET="Godot_v${GODOT_VERSION}_macos.arm64.zip"
+          else
+            GODOT_ASSET="Godot_v${GODOT_VERSION}_macos.x86_64.zip"
+          fi
+          GODOT_URL="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${GODOT_ASSET}"
+          TPZ_URL="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          echo "Downloading ${GODOT_URL}"
+          curl -fsSL -o /tmp/godot.zip "${GODOT_URL}"
           unzip -q /tmp/godot.zip -d /tmp/godot_bin
           chmod +x /tmp/godot_bin/Godot.app/Contents/MacOS/Godot
           echo "GODOT_BIN=/tmp/godot_bin/Godot.app/Contents/MacOS/Godot" >> $GITHUB_ENV
 
-          curl -sSL -o /tmp/templates.tpz "${TPZ_URL}"
+          echo "Downloading ${TPZ_URL}"
+          curl -fsSL -o /tmp/templates.tpz "${TPZ_URL}"
           mkdir -p "$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
           unzip -q /tmp/templates.tpz -d /tmp/tpz_extract
           mv /tmp/tpz_extract/templates/* "$HOME/Library/Application Support/Godot/export_templates/4.8.stable/"
