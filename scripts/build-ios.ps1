@@ -7,9 +7,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$token = $env:GITHUB_TOKEN
+$token = $env:GITHUB_TOKEN_DONER
 if ([string]::IsNullOrWhiteSpace($token)) {
-    $secure = Read-Host -Prompt "GitHub Token gir (ekranda gizlenir)" -AsSecureString
+    $secure = Read-Host -Prompt "GITHUB_TOKEN_DONER gir (ekranda gizlenir)" -AsSecureString
     $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     try {
         $token = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
