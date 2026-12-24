@@ -1,0 +1,15 @@
+# Godot 4
+.godot/
+*.translation
+*.tmp
+
+# iOS / signing secrets (never commit)
+*.p12
+*.mobileprovision
+*.ipa
+*.xcarchive
+*.keystore
+
+# OS / Editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,240 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/cafe_counter.gd" id="1_counter"]
+[ext_resource type="Script" path="res://scripts/systems/doner_spit.gd" id="2_spit"]
+
+[node name="CafeCounter" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_counter")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.95, 0.91, 0.84, 1)
+
+[node name="RootMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="MainVBox" type="VBoxContainer" parent="RootMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TopBar" type="HBoxContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TopStatsLabel" type="Label" parent="RootMargin/MainVBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.22, 0.13, 0.08, 1)
+theme_override_font_sizes/font_size = 18
+text = "Gün 1  |  250 TL  |  Borç: 400 TL  |  İtibar: 50"
+
+[node name="SaveBtn" type="Button" parent="RootMargin/MainVBox/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(96, 38)
+text = "Kaydet"
+
+[node name="CustomerStrip" type="PanelContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+
+[node name="CustomerVBox" type="VBoxContainer" parent="RootMargin/MainVBox/CustomerStrip"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CustomerNameLabel" type="Label" parent="RootMargin/MainVBox/CustomerStrip/CustomerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.26, 0.14, 0.07, 1)
+theme_override_font_sizes/font_size = 17
+text = "Arda (Öğrenci) • 1/5"
+
+[node name="OrderLabel" type="Label" parent="RootMargin/MainVBox/CustomerStrip/CustomerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 2
+text = "Sipariş yükleniyor..."
+
+[node name="PatienceBar" type="ProgressBar" parent="RootMargin/MainVBox/CustomerStrip/CustomerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 12)
+show_percentage = false
+value = 100.0
+
+[node name="WorkArea" type="HBoxContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="SpitColumn" type="VBoxContainer" parent="RootMargin/MainVBox/WorkArea"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="SpitStatusLabel" type="Label" parent="RootMargin/MainVBox/WorkArea/SpitColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.14, 0.08, 1)
+theme_override_font_sizes/font_size = 15
+text = "Ön Yüz: Çiğ  |  Kalan Et: %100"
+
+[node name="DonerSpit" type="Control" parent="RootMargin/MainVBox/WorkArea/SpitColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_spit")
+
+[node name="HeatRow" type="HBoxContainer" parent="RootMargin/MainVBox/WorkArea/SpitColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeatLowBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/SpitColumn/HeatRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 42)
+toggle_mode = true
+text = "Kısık"
+
+[node name="HeatMedBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/SpitColumn/HeatRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 42)
+toggle_mode = true
+button_pressed = true
+text = "Orta"
+
+[node name="HeatHighBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/SpitColumn/HeatRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 42)
+toggle_mode = true
+text = "Yüksek"
+
+[node name="PrepColumn" type="VBoxContainer" parent="RootMargin/MainVBox/WorkArea"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="BreadTitle" type="Label" parent="RootMargin/MainVBox/WorkArea/PrepColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.14, 0.08, 1)
+theme_override_font_sizes/font_size = 15
+text = "1. Ekmek / Lavaş"
+
+[node name="BreadBox" type="HBoxContainer" parent="RootMargin/MainVBox/WorkArea/PrepColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TrayTitle" type="Label" parent="RootMargin/MainVBox/WorkArea/PrepColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.14, 0.08, 1)
+theme_override_font_sizes/font_size = 15
+text = "2. Kesilen Et"
+
+[node name="TrayLabel" type="Label" parent="RootMargin/MainVBox/WorkArea/PrepColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 2
+text = "Tezgâhta et yok — dönerden aşağı kaydırarak kes."
+
+[node name="ToppingsTitle" type="Label" parent="RootMargin/MainVBox/WorkArea/PrepColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.14, 0.08, 1)
+theme_override_font_sizes/font_size = 15
+text = "3. Malzemeler"
+
+[node name="ToppingsGrid" type="GridContainer" parent="RootMargin/MainVBox/WorkArea/PrepColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="PrepSpacer" type="Control" parent="RootMargin/MainVBox/WorkArea/PrepColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ActionRow" type="HBoxContainer" parent="RootMargin/MainVBox/WorkArea/PrepColumn"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ClearTrayBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/PrepColumn/ActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(110, 48)
+text = "Temizle"
+
+[node name="ServeBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/PrepColumn/ActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 48)
+text = "Sar & Servis Et"
+
+[node name="ReactionLabel" type="Label" parent="RootMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.17, 0.09, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 2
+text = ""
+
+[node name="ClosingPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -150.0
+offset_right = 220.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ClosingVBox" type="VBoxContainer" parent="ClosingPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ClosingSummaryLabel" type="Label" parent="ClosingPanel/ClosingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+text = "Gün Sonu"
+
+[node name="NextDayBtn" type="Button" parent="ClosingPanel/ClosingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Sonraki Güne Geç"

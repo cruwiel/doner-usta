@@ -1,0 +1,186 @@
+extends RefCounted
+class_name OrderManager
+## Generates Day 1-style chicken doner orders and evaluates player service quality.
+
+const BREADS: Array[String] = ["Lavaş", "Ekmek", "Tombik"]
+const TOPPINGS: Array[String] = ["Patates", "Turşu", "Domates", "Soğan", "Acı Sos"]
+
+const CUSTOMERS: Array[Dictionary] = [
+	{
+		"id": "arda",
+		"name": "Arda",
+		"role": "Öğrenci",
+		"patience": 55.0,
+		"line": "Usta acıkmışım, %s içinde %s olsun.",
+		"raw_line": "Abi bu tavuk hâlâ soğuk gibi, biraz daha pişseymiş keşke.",
+		"burn_line": "Usta biraz fazla mı yakmışsın, acı geldi.",
+		"good_line": "Efsane olmuş usta, yarın arkadaşları da getiririm!",
+	},
+	{
+		"id": "selma",
+		"name": "Selma Abla",
+		"role": "Hemşire",
+		"patience": 60.0,
+		"line": "Nöbetten çıktım, %s; %s koyalım lütfen.",
+		"raw_line": "Oğlum bu tavuk hâlâ ötüyor, ocağı biraz daha yak da öyle kes!",
+		"burn_line": "Biraz yanmış bu, yorulmuşsun herhalde.",
+		"good_line": "Ellerine sağlık, tam kıvamında olmuş.",
+	},
+	{
+		"id": "kemal",
+		"name": "Kemal Dayı",
+		"role": "Emekli",
+		"patience": 68.0,
+		"line": "Evladım bana bir %s hazırla, içine %s at.",
+		"raw_line": "Çiğ kalmış oğlum, mideme oturur bu.",
+		"burn_line": "Bunu biraz kaçırmışsın evladım.",
+		"good_line": "Hüseyin Usta'nın eline benzemiş, sağ olasın.",
+	},
+	{
+		"id": "turgay",
+		"name": "Turgay",
+		"role": "Taksici",
+		"patience": 42.0,
+		"line": "Acelem var usta! %s sar, %s olsun.",
+		"raw_line": "Yok abi bu çiğ, durakta bekleyemem şimdi!",
+		"burn_line": "Yaktın be usta, kömür gibi olmuş.",
+		"good_line": "Süper hızlı, süper lezzet! Bereketli olsun.",
+	},
+	{
+		"id": "muzeyyen",
+		"name": "Müzeyyen Teyze",
+		"role": "Komşu",
+		"patience": 58.0,
+		"line": "Oğlum güzelinden %s yap, %s koy.",
+		"raw_line": "Ay bu pişmemiş! Mahalleye rezil olursun sonra.",
+		"burn_line": "Kararmış bu kızım, ateşini kıs biraz.",
+		"good_line": "Mis gibi koktu valla, karşıdaki bunu yapamaz!",
+	},
+]
+
+
+static func create_day_queue(count: int = 5) -> Array[Dictionary]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.randomize()
+
+	var queue: Array[Dictionary] = []
+	for i in range(count):
+		var cust: Dictionary = CUSTOMERS[i % CUSTOMERS.size()]
+		var bread: String = BREADS[rng.randi_range(0, BREADS.size() - 1)]
+		var wanted: Array[String] = []
+		var count_toppings: int = rng.randi_range(2, 3)
+		var pool: Array[String] = TOPPINGS.duplicate()
+		pool.shuffle()
+		for t_i in range(count_toppings):
+			wanted.append(pool[t_i])
+
+		var text_toppings: String = ", ".join(wanted)
+		var prompt: String = str(cust["line"]) % [bread, text_toppings]
+		queue.append({
+			"customer_id": cust["id"],
+			"customer_name": cust["name"],
+			"customer_role": cust["role"],
+			"patience": float(cust["patience"]),
+			"bread": bread,
+			"toppings": wanted,
+			"prompt": prompt,
+			"raw_line": cust["raw_line"],
+			"burn_line": cust["burn_line"],
+			"good_line": cust["good_line"],
+			"base_price": 85 if bread == "Lavaş" else 75,
+		})
+	return queue
+
+
+static func evaluate_order(
+	order: Dictionary,
+	chosen_bread: String,
+	chosen_toppings: Array[String],
+	meat_slices: Array[Dictionary]
+) -> Dictionary:
+	var base_price: int = int(order.get("base_price", 80))
+	if meat_slices.is_empty():
+		return {
+			"ok": false,
+			"payment": 0,
+			"reputation_delta": -5,
+			"reaction": "Et koymayı unuttun usta! Önce dönerden kes.",
+			"tag": "no_meat",
+		}
+
+	var raw_count: int = 0
+	var burned_count: int = 0
+	var crispy_count: int = 0
+	var thick_count: int = 0
+	for s in meat_slices:
+		match str(s.get("cook", "raw")):
+			"raw":
+				raw_count += 1
+			"burned":
+				burned_count += 1
+			"crispy":
+				crispy_count += 1
+		if str(s.get("thickness", "thin")) == "thick":
+			thick_count += 1
+
+	var bread_match: bool = chosen_bread == str(order.get("bread", ""))
+	var wanted_list: Array = order.get("toppings", [])
+	var missing_count: int = 0
+	var extra_count: int = 0
+	for w in wanted_list:
+		if not chosen_toppings.has(str(w)):
+			missing_count += 1
+	for c in chosen_toppings:
+		if not wanted_list.has(c):
+			extra_count += 1
+
+	if raw_count > 0:
+		return {
+			"ok": false,
+			"payment": maxi(10, int(base_price * 0.25)),
+			"reputation_delta": -8,
+			"reaction": str(order.get("raw_line", "Bu tavuk çiğ kalmış!")),
+			"tag": "raw",
+		}
+
+	if burned_count > 0:
+		return {
+			"ok": false,
+			"payment": maxi(15, int(base_price * 0.40)),
+			"reputation_delta": -6,
+			"reaction": str(order.get("burn_line", "Bu biraz yanmış.")),
+			"tag": "burned",
+		}
+
+	var score: int = 100
+	if not bread_match:
+		score -= 22
+	score -= missing_count * 12
+	score -= extra_count * 8
+	score -= thick_count * 6
+	if crispy_count > 0:
+		score += 10
+	score = clampi(score, 20, 110)
+
+	var tip: int = 20 if score >= 95 else (10 if score >= 80 else 0)
+	var payment: int = base_price + tip if score >= 70 else int(base_price * 0.65)
+	var rep_delta: int = 5 if score >= 95 else (2 if score >= 75 else -2)
+
+	var reaction: String
+	if score >= 90:
+		reaction = str(order.get("good_line", "Harika olmuş usta!"))
+	elif not bread_match:
+		reaction = "Ben %s istemiştim ama idare eder." % str(order.get("bread", ""))
+	elif missing_count > 0 or extra_count > 0:
+		reaction = "Malzemeler tam istediğim gibi değil ama tadı fena değil."
+	else:
+		reaction = "İyiydi usta, biraz daha çıtır olsa tam olur."
+
+	return {
+		"ok": score >= 70,
+		"payment": payment,
+		"reputation_delta": rep_delta,
+		"reaction": reaction,
+		"tag": "ok" if score >= 70 else "meh",
+		"score": score,
+	}
