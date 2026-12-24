@@ -63,8 +63,14 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.22, 0.13, 0.08, 1)
-theme_override_font_sizes/font_size = 17
-text = "Gün 1  |  250 TL  |  Borç: 400 TL  |  İtibar: 50"
+theme_override_font_sizes/font_size = 16
+text = "Gün 1  |  250 TL  |  Borç: 400 TL  |  İtibar: 50  |  Hijyen: 85"
+
+[node name="CleanBtn" type="Button" parent="RootMargin/MainVBox/TopBarPanel/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(106, 36)
+text = "Tezgâh Sil"
 
 [node name="SaveBtn" type="Button" parent="RootMargin/MainVBox/TopBarPanel/TopBar"]
 unique_name_in_owner = true
@@ -154,13 +160,21 @@ script = ExtResource("2_spit")
 
 [node name="HeatRow" type="HBoxContainer" parent="RootMargin/MainVBox/WorkArea/SpitPanel/SpitColumn"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
+
+[node name="HeatOffBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/SpitPanel/SpitColumn/HeatRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 38)
+toggle_mode = true
+text = "Kapalı"
 
 [node name="HeatLowBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/SpitPanel/SpitColumn/HeatRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 38)
 toggle_mode = true
 text = "Kısık"
 
@@ -168,7 +182,7 @@ text = "Kısık"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 38)
 toggle_mode = true
 button_pressed = true
 text = "Orta"
@@ -177,9 +191,30 @@ text = "Orta"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 38)
 toggle_mode = true
 text = "Yüksek"
+
+[node name="ToolRow" type="HBoxContainer" parent="RootMargin/MainVBox/WorkArea/SpitPanel/SpitColumn"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="KnifeBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/SpitPanel/SpitColumn/ToolRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 38)
+toggle_mode = true
+button_pressed = true
+text = "Döner Bıçağı"
+
+[node name="SpitSwitchBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/SpitPanel/SpitColumn/ToolRow"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 38)
+text = "Şiş: Tavuk"
 
 [node name="PrepPanel" type="PanelContainer" parent="RootMargin/MainVBox/WorkArea"]
 layout_mode = 2
@@ -207,6 +242,27 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 2
 text = "Tezgâhta et yok — dönerden aşağı kaydırarak kes."
+
+[node name="TrayPickupRow" type="HBoxContainer" parent="RootMargin/MainVBox/WorkArea/PrepPanel/PrepColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TrayChickenBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/PrepPanel/PrepColumn/TrayPickupRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 38)
+toggle_mode = true
+text = "Tavuk Tepsi: 0"
+
+[node name="TrayBeefBtn" type="Button" parent="RootMargin/MainVBox/WorkArea/PrepPanel/PrepColumn/TrayPickupRow"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 38)
+toggle_mode = true
+text = "Et Tepsi: 0"
 
 [node name="ToppingsGrid" type="GridContainer" parent="RootMargin/MainVBox/WorkArea/PrepPanel/PrepColumn"]
 unique_name_in_owner = true
@@ -275,3 +331,215 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 text = "Sonraki Güne Geç"
+
+[node name="MorningPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -180.0
+offset_right = 260.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MorningVBox" type="VBoxContainer" parent="MorningPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MorningTitleLabel" type="Label" parent="MorningPanel/MorningVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 20
+text = "Rıza Usta (Toptancı)"
+
+[node name="MorningLineLabel" type="Label" parent="MorningPanel/MorningVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 15
+text = "Bugün hangi tavuğu saralım?"
+
+[node name="MorningFeedbackLabel" type="Label" parent="MorningPanel/MorningVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+text = ""
+
+[node name="QualityRow" type="HBoxContainer" parent="MorningPanel/MorningVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BuyQualityCashBtn" type="Button" parent="MorningPanel/MorningVBox/QualityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 44)
+text = "İyi Tavuk (Nakit)"
+
+[node name="BuyQualityCreditBtn" type="Button" parent="MorningPanel/MorningVBox/QualityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 44)
+text = "İyi Tavuk (Veresiye)"
+
+[node name="CheapRow" type="HBoxContainer" parent="MorningPanel/MorningVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BuyCheapCashBtn" type="Button" parent="MorningPanel/MorningVBox/CheapRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 44)
+text = "Ucuz Tavuk (Nakit)"
+
+[node name="BuyCheapCreditBtn" type="Button" parent="MorningPanel/MorningVBox/CheapRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 44)
+text = "Ucuz Tavuk (Veresiye)"
+
+[node name="PayDebtBtn" type="Button" parent="MorningPanel/MorningVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
+text = "Borç Öde (100 TL)"
+
+[node name="UnlockBeefBtn" type="Button" parent="MorningPanel/MorningVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
+text = "Et Döner Şişi Aç (300 TL)"
+
+[node name="InspectorPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -170.0
+offset_right = 250.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="InspectorVBox" type="VBoxContainer" parent="InspectorPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="InspectorTitleLabel" type="Label" parent="InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 20
+text = "Cemil Bey (Belediye Zabıtası)"
+
+[node name="InspectorLineLabel" type="Label" parent="InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 15
+text = "Denetim var usta."
+
+[node name="InspectHonestBtn" type="Button" parent="InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Sakin & Dürüst Ol"
+
+[node name="InspectArgueBtn" type="Button" parent="InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Münakaşa Et (Tartış)"
+
+[node name="InspectBribeBtn" type="Button" parent="InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Rüşvet Teklif Et"
+
+[node name="FeedbackModal" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -140.0
+offset_right = 240.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FeedbackVBox" type="VBoxContainer" parent="FeedbackModal"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FeedbackHeader" type="HBoxContainer" parent="FeedbackModal/FeedbackVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FeedbackPortrait" type="TextureRect" parent="FeedbackModal/FeedbackVBox/FeedbackHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(64, 64)
+expand_mode = 1
+stretch_mode = 6
+
+[node name="FeedbackMeta" type="VBoxContainer" parent="FeedbackModal/FeedbackVBox/FeedbackHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="FeedbackTitleLabel" type="Label" parent="FeedbackModal/FeedbackVBox/FeedbackHeader/FeedbackMeta"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Müşteri Yorumu"
+
+[node name="FeedbackVerdictLabel" type="Label" parent="FeedbackModal/FeedbackVBox/FeedbackHeader/FeedbackMeta"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Beğendi!"
+
+[node name="FeedbackQuoteLabel" type="Label" parent="FeedbackModal/FeedbackVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "\"Harika olmuş usta!\""
+
+[node name="FeedbackRewardLabel" type="Label" parent="FeedbackModal/FeedbackVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 15
+text = "+85 TL | İtibar +5"
+
+[node name="NextCustomerBtn" type="Button" parent="FeedbackModal/FeedbackVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+text = "Sıradaki Müşteri"

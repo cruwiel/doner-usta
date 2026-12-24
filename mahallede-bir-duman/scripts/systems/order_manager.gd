@@ -63,10 +63,19 @@ static func create_day_queue(count: int = 5) -> Array[Dictionary]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.randomize()
 
+	var beef_unlocked: bool = bool(GameState.unlocked_stations.get("beef_doner", false))
+	var meat_modes: Array[String] = ["chicken"]
+	if beef_unlocked:
+		# Note: No "yarim tavuk, yarim et" — only Tavuk, Et, or Karisik!
+		meat_modes = ["chicken", "beef", "mixed"]
+
 	var queue: Array[Dictionary] = []
 	for i in range(count):
 		var cust: Dictionary = CUSTOMERS[i % CUSTOMERS.size()]
 		var bread: String = BREADS[rng.randi_range(0, BREADS.size() - 1)]
+		var meat_mode: String = meat_modes[rng.randi_range(0, meat_modes.size() - 1)]
+		var meat_label: String = "Tavuk" if meat_mode == "chicken" else ("Et" if meat_mode == "beef" else "Karışık")
+
 		var wanted: Array[String] = []
 		var count_toppings: int = rng.randi_range(2, 3)
 		var pool: Array[String] = TOPPINGS.duplicate()
@@ -75,19 +84,28 @@ static func create_day_queue(count: int = 5) -> Array[Dictionary]:
 			wanted.append(pool[t_i])
 
 		var text_toppings: String = ", ".join(wanted)
-		var prompt: String = str(cust["line"]) % [bread, text_toppings]
+		var base_line: String = str(cust["line"]) % [bread, text_toppings]
+		var prompt: String = "[%s] %s" % [meat_label, base_line]
+		var price: int = 85 if bread == "Lavaş" else 75
+		if meat_mode == "beef":
+			price += 35
+		elif meat_mode == "mixed":
+			price += 20
+
 		queue.append({
 			"customer_id": cust["id"],
 			"customer_name": cust["name"],
 			"customer_role": cust["role"],
 			"patience": float(cust["patience"]),
 			"bread": bread,
+			"meat_mode": meat_mode,
+			"meat_label": meat_label,
 			"toppings": wanted,
 			"prompt": prompt,
 			"raw_line": cust["raw_line"],
 			"burn_line": cust["burn_line"],
 			"good_line": cust["good_line"],
-			"base_price": 85 if bread == "Lavaş" else 75,
+			"base_price": price,
 		})
 	return queue
 
@@ -104,7 +122,7 @@ static func evaluate_order(
 			"ok": false,
 			"payment": 0,
 			"reputation_delta": -5,
-			"reaction": "Et koymayı unuttun usta! Önce dönerden kes.",
+			"reaction": "Et koymayı unuttun usta! Önce tepsiden ete dokunup lavaşta gezdir.",
 			"tag": "no_meat",
 		}
 
@@ -112,6 +130,8 @@ static func evaluate_order(
 	var burned_count: int = 0
 	var crispy_count: int = 0
 	var thick_count: int = 0
+	var chicken_count: int = 0
+	var beef_count: int = 0
 	for s in meat_slices:
 		match str(s.get("cook", "raw")):
 			"raw":
@@ -122,6 +142,19 @@ static func evaluate_order(
 				crispy_count += 1
 		if str(s.get("thickness", "thin")) == "thick":
 			thick_count += 1
+		if str(s.get("meat_type", "chicken")) == "beef":
+			beef_count += 1
+		else:
+			chicken_count += 1
+
+	var meat_mode: String = str(order.get("meat_mode", "chicken"))
+	var meat_match: bool = true
+	if meat_mode == "chicken":
+		meat_match = chicken_count > 0 and beef_count == 0
+	elif meat_mode == "beef":
+		meat_match = beef_count > 0 and chicken_count == 0
+	elif meat_mode == "mixed":
+		meat_match = chicken_count > 0 and beef_count > 0
 
 	var bread_match: bool = chosen_bread == str(order.get("bread", ""))
 	var wanted_list: Array = order.get("toppings", [])
@@ -143,7 +176,7 @@ static func evaluate_order(
 			"ok": false,
 			"payment": maxi(10, int(base_price * 0.25)),
 			"reputation_delta": -8,
-			"reaction": str(order.get("raw_line", "Bu tavuk çiğ kalmış!")),
+			"reaction": str(order.get("raw_line", "Bu et çiğ kalmış!")),
 			"tag": "raw",
 		}
 
@@ -157,6 +190,8 @@ static func evaluate_order(
 		}
 
 	var score: int = 100
+	if not meat_match:
+		score -= 35
 	if not bread_match:
 		score -= 22
 	score -= missing_count * 12
@@ -172,7 +207,9 @@ static func evaluate_order(
 	var rep_delta: int = 5 if score >= 95 else (2 if score >= 75 else -2)
 
 	var reaction: String
-	if score >= 90:
+	if not meat_match:
+		reaction = "Ben %s istemiştim usta!" % str(order.get("meat_label", "Tavuk"))
+	elif score >= 90:
 		reaction = str(order.get("good_line", "Harika olmuş usta!"))
 	elif not bread_match:
 		reaction = "Ben %s istemiştim ama idare eder." % str(order.get("bread", ""))

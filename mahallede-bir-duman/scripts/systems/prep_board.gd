@@ -1,18 +1,17 @@
 extends Control
 class_name PrepBoard
-## Live interactive cutting board: select a topping tool and drag over the bread to place/drizzle it.
+## Live cutting board: drag toppings OR shaved meat from the tray directly onto the bread.
 
 signal topping_added(topping_name: String, total_count: int)
+signal meat_requested_from_tray(meat_type: String, norm_pos: Vector2)
 
 const MIN_STAMP_DISTANCE: float = 28.0
 const MAX_STAMPS_PER_TOPPING: int = 10
 
 var bread_type: String = "Lavaş"
-var meat_slices: Array[Dictionary] = []
-var active_topping: String = ""
-# Array of { "type": String, "pos": Vector2 (normalized 0..1 inside bread rect), "rot": float }
+var active_tool: String = "" # topping name, "Tavuk", "Et", or ""
+var meat_items: Array[Dictionary] = [] # { "meat_type", "cook", "thickness", "pos": Vector2 }
 var placed_items: Array[Dictionary] = []
-# Array of { "pts": Array[Vector2] (normalized inside bread rect) } for Acı Sos drizzle
 var sauce_strokes: Array[Array] = []
 
 var _is_painting: bool = false
@@ -33,25 +32,31 @@ func set_bread(p_bread: String) -> void:
 	queue_redraw()
 
 
-func set_meat_slices(p_slices: Array[Dictionary]) -> void:
-	meat_slices = p_slices.duplicate(true)
+func set_active_tool(p_tool: String) -> void:
+	active_tool = p_tool
+	_is_painting = false
+	_current_stroke = []
 	queue_redraw()
 
 
-func set_active_topping(p_topping: String) -> void:
-	active_topping = p_topping
-	_is_painting = false
-	_current_stroke.clear()
+func add_meat_piece(piece: Dictionary, norm_pos: Vector2) -> void:
+	var item: Dictionary = piece.duplicate(true)
+	item["pos"] = norm_pos
+	meat_items.append(item)
 	queue_redraw()
 
 
 func clear_all() -> void:
-	meat_slices.clear()
+	meat_items.clear()
 	placed_items.clear()
 	sauce_strokes.clear()
-	_current_stroke.clear()
+	_current_stroke = []
 	_is_painting = false
 	queue_redraw()
+
+
+func get_meat_slices() -> Array[Dictionary]:
+	return meat_items.duplicate(true)
 
 
 func get_topping_counts() -> Dictionary:
@@ -124,17 +129,19 @@ func _notification(what: int) -> void:
 
 
 func _begin_paint(pos: Vector2) -> void:
-	if active_topping == "":
+	if active_tool == "":
 		return
 	var bread_rect: Rect2 = _get_bread_rect()
 	if not bread_rect.has_point(pos):
 		return
 	_is_painting = true
 	_last_stamp_pos = Vector2(-999, -999)
-	if active_topping == "Acı Sos":
+	if active_tool == "Acı Sos":
 		_current_stroke = []
 		sauce_strokes.append(_current_stroke)
 		_add_sauce_point(pos, bread_rect)
+	elif active_tool == "Tavuk" or active_tool == "Et":
+		_try_drop_meat(pos, bread_rect)
 	else:
 		_try_stamp_item(pos, bread_rect)
 	queue_redraw()
@@ -144,8 +151,10 @@ func _continue_paint(pos: Vector2) -> void:
 	var bread_rect: Rect2 = _get_bread_rect()
 	if not bread_rect.has_point(pos):
 		return
-	if active_topping == "Acı Sos":
+	if active_tool == "Acı Sos":
 		_add_sauce_point(pos, bread_rect)
+	elif active_tool == "Tavuk" or active_tool == "Et":
+		_try_drop_meat(pos, bread_rect)
 	else:
 		_try_stamp_item(pos, bread_rect)
 	queue_redraw()
@@ -155,8 +164,20 @@ func _end_paint() -> void:
 	if not _is_painting:
 		return
 	_is_painting = false
-	_current_stroke.clear()
+	# Rebind instead of clear() so the stroke stored in sauce_strokes stays visible!
+	_current_stroke = []
 	queue_redraw()
+
+
+func _try_drop_meat(pos: Vector2, bread_rect: Rect2) -> void:
+	if pos.distance_to(_last_stamp_pos) < MIN_STAMP_DISTANCE + 8.0:
+		return
+	var norm: Vector2 = (pos - bread_rect.position) / bread_rect.size
+	norm.x = clampf(norm.x, 0.10, 0.90)
+	norm.y = clampf(norm.y, 0.16, 0.84)
+	_last_stamp_pos = pos
+	var m_type: String = "beef" if active_tool == "Et" else "chicken"
+	meat_requested_from_tray.emit(m_type, norm)
 
 
 func _add_sauce_point(pos: Vector2, bread_rect: Rect2) -> void:
@@ -175,22 +196,31 @@ func _try_stamp_item(pos: Vector2, bread_rect: Rect2) -> void:
 	if pos.distance_to(_last_stamp_pos) < MIN_STAMP_DISTANCE:
 		return
 	var counts: Dictionary = get_topping_counts()
-	var current_count: int = int(counts.get(active_topping, 0))
+	var current_count: int = int(counts.get(active_tool, 0))
 	if current_count >= MAX_STAMPS_PER_TOPPING:
 		return
 	var norm: Vector2 = (pos - bread_rect.position) / bread_rect.size
 	norm.x = clampf(norm.x, 0.08, 0.92)
 	norm.y = clampf(norm.y, 0.12, 0.88)
 	placed_items.append({
-		"type": active_topping,
+		"type": active_tool,
 		"pos": norm,
-		"rot": randf_range(-0.35, 0.35),
 	})
 	_last_stamp_pos = pos
-	topping_added.emit(active_topping, current_count + 1)
+	topping_added.emit(active_tool, current_count + 1)
 
 
-func _meat_color(state: String) -> Color:
+func _meat_color(m_type: String, state: String) -> Color:
+	if m_type == "beef":
+		match state:
+			"raw":
+				return Color(0.68, 0.32, 0.28)
+			"juicy":
+				return Color(0.52, 0.26, 0.16)
+			"crispy":
+				return Color(0.36, 0.18, 0.11)
+			"burned":
+				return Color(0.14, 0.08, 0.06)
 	match state:
 		"raw":
 			return Color(0.92, 0.72, 0.67)
@@ -203,8 +233,14 @@ func _meat_color(state: String) -> Color:
 	return Color(0.84, 0.56, 0.29)
 
 
-func _draw_topping_shape(topping_name: String, center: Vector2, alpha: float = 1.0) -> void:
-	match topping_name:
+func _draw_tool_shape(tool_name: String, center: Vector2, alpha: float = 1.0) -> void:
+	match tool_name:
+		"Tavuk":
+			draw_rect(Rect2(center - Vector2(20, 7), Vector2(40, 14)), Color(0.76, 0.47, 0.21, alpha), true)
+			draw_rect(Rect2(center - Vector2(20, 7), Vector2(40, 14)), Color(0.34, 0.18, 0.08, alpha), false, 1.4)
+		"Et":
+			draw_rect(Rect2(center - Vector2(20, 7), Vector2(40, 14)), Color(0.45, 0.22, 0.13, alpha), true)
+			draw_rect(Rect2(center - Vector2(20, 7), Vector2(40, 14)), Color(0.20, 0.10, 0.06, alpha), false, 1.4)
 		"Patates":
 			var r := Rect2(center - Vector2(13, 3.5), Vector2(26, 7))
 			draw_rect(r, Color(0.95, 0.76, 0.24, alpha), true)
@@ -229,9 +265,7 @@ func _draw() -> void:
 	var pad: float = 8.0
 	var board_rect := Rect2(pad, pad, w - pad * 2.0, h - pad * 2.0)
 
-	# Shadow underneath board
 	draw_rect(Rect2(board_rect.position + Vector2(0, 4), board_rect.size), Color(0.18, 0.10, 0.05, 0.22), true)
-	# Warm oak cutting board
 	draw_rect(board_rect, Color(0.76, 0.58, 0.38), true)
 	draw_rect(board_rect, Color(0.38, 0.24, 0.13), false, 3.0)
 
@@ -270,29 +304,24 @@ func _draw() -> void:
 			draw_arc(Vector2(cx, cy), r, 0.0, TAU, 32, Color(0.50, 0.31, 0.15), 2.5)
 			draw_circle(Vector2(cx, cy), r * 0.82, Color(0.96, 0.90, 0.76))
 
-	# Sliced chicken pieces piled on the bread
-	var slice_positions: Array[Vector2] = [
-		Vector2(-32, -6), Vector2(6, -12), Vector2(38, -4),
-		Vector2(-18, 12), Vector2(20, 10), Vector2(0, 0),
-	]
-	for i in range(meat_slices.size()):
-		var s: Dictionary = meat_slices[i]
-		var col: Color = _meat_color(str(s.get("cook", "juicy")))
+	# Meat slices dragged onto the bread
+	for s in meat_items:
+		var norm_p: Vector2 = s["pos"]
+		var draw_p: Vector2 = bread_rect.position + norm_p * bread_rect.size
+		var col: Color = _meat_color(str(s.get("meat_type", "chicken")), str(s.get("cook", "juicy")))
 		var is_thick: bool = str(s.get("thickness", "thin")) == "thick"
-		var base_offset: Vector2 = slice_positions[i % slice_positions.size()]
-		var sw: float = 52.0 if is_thick else 42.0
-		var sh: float = 20.0 if is_thick else 13.0
-		var piece_rect := Rect2(cx + base_offset.x - sw * 0.5, cy + base_offset.y - sh * 0.5, sw, sh)
-		draw_rect(piece_rect, col, true)
-		draw_rect(piece_rect, col.darkened(0.35), false, 1.5)
+		var sw: float = 48.0 if is_thick else 38.0
+		var sh: float = 18.0 if is_thick else 12.0
+		draw_rect(Rect2(draw_p - Vector2(sw * 0.5, sh * 0.5), Vector2(sw, sh)), col, true)
+		draw_rect(Rect2(draw_p - Vector2(sw * 0.5, sh * 0.5), Vector2(sw, sh)), col.darkened(0.35), false, 1.5)
 
-	# Drawn placed toppings where player dragged them
+	# Placed toppings
 	for item in placed_items:
 		var norm_p: Vector2 = item["pos"]
 		var draw_p: Vector2 = bread_rect.position + norm_p * bread_rect.size
-		_draw_topping_shape(str(item["type"]), draw_p)
+		_draw_tool_shape(str(item["type"]), draw_p)
 
-	# Drawn sauce drizzle strokes
+	# Sauce drizzle strokes
 	for st in sauce_strokes:
 		if st.size() < 2:
 			continue
@@ -301,9 +330,9 @@ func _draw() -> void:
 			pts.append(bread_rect.position + (np as Vector2) * bread_rect.size)
 		draw_polyline(pts, Color(0.80, 0.14, 0.10, 0.92), 4.5)
 
-	# Live preview ghost under finger/mouse when holding a topping
-	if active_topping != "" and _pointer_inside:
-		_draw_topping_shape(active_topping, _pointer_pos, 0.65)
+	# Live preview ghost under pointer
+	if active_tool != "" and _pointer_inside:
+		_draw_tool_shape(active_tool, _pointer_pos, 0.65)
 
 	if _wrap_flash > 0.0:
 		draw_rect(board_rect, Color(1.0, 0.95, 0.80, _wrap_flash * 1.6), true)
