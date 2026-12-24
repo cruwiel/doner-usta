@@ -17,6 +17,14 @@ var unlocked_stations: Dictionary = {
 	"beef_doner": false,
 	"ocakbasi": false,
 }
+var upgrades: Dictionary = {
+	"tray_warmer": false,
+	"pro_masat": false,
+	"fast_toaster": false,
+	"big_kettle": false,
+	"fancy_sign": false,
+	"vent_hood": false,
+}
 
 var story_flags: Dictionary = {}
 var relationships: Dictionary = {}
@@ -35,6 +43,14 @@ func reset_new_game() -> void:
 		"chicken_doner": true,
 		"beef_doner": false,
 		"ocakbasi": false,
+	}
+	upgrades = {
+		"tray_warmer": false,
+		"pro_masat": false,
+		"fast_toaster": false,
+		"big_kettle": false,
+		"fancy_sign": false,
+		"vent_hood": false,
 	}
 	story_flags = {}
 	relationships = {}
@@ -89,6 +105,7 @@ func to_dict() -> Dictionary:
 		"knife_sharpness": knife_sharpness,
 		"bribe_count": bribe_count,
 		"unlocked_stations": unlocked_stations.duplicate(true),
+		"upgrades": upgrades.duplicate(true),
 		"story_flags": story_flags.duplicate(true),
 		"relationships": relationships.duplicate(true),
 	}
@@ -111,6 +128,11 @@ func from_dict(data: Dictionary) -> void:
 			"beef_doner": bool(loaded_stations.get("beef_doner", false)),
 			"ocakbasi": bool(loaded_stations.get("ocakbasi", false)),
 		}
+
+	var loaded_upgrades: Variant = data.get("upgrades", {})
+	if loaded_upgrades is Dictionary:
+		for k in upgrades.keys():
+			upgrades[k] = bool(loaded_upgrades.get(k, false))
 
 	var loaded_flags: Variant = data.get("story_flags", {})
 	story_flags = loaded_flags.duplicate(true) if loaded_flags is Dictionary else {}

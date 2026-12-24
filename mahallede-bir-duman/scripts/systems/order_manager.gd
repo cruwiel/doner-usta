@@ -3,14 +3,16 @@ class_name OrderManager
 ## Generates Day 1-style chicken doner orders and evaluates player service quality.
 
 const BREADS: Array[String] = ["Lavaş", "Ekmek", "Tombik"]
-const TOPPINGS: Array[String] = ["Patates", "Turşu", "Domates", "Soğan", "Acı Sos"]
+const TOPPINGS: Array[String] = ["Patates", "Turşu", "Domates", "Soğan", "Ketçap", "Mayonez", "Acı Sos"]
+const DRINKS: Array[String] = ["Ayran", "Şalgam", "Kola", "Gazoz"]
 
 const CUSTOMERS: Array[Dictionary] = [
 	{
 		"id": "arda",
 		"name": "Arda",
 		"role": "Öğrenci",
-		"patience": 55.0,
+		"gender": "m",
+		"patience": 58.0,
 		"line": "Usta acıkmışım, %s içinde %s olsun.",
 		"raw_line": "Abi bu tavuk hâlâ soğuk gibi, biraz daha pişseymiş keşke.",
 		"burn_line": "Usta biraz fazla mı yakmışsın, acı geldi.",
@@ -20,7 +22,8 @@ const CUSTOMERS: Array[Dictionary] = [
 		"id": "selma",
 		"name": "Selma Abla",
 		"role": "Hemşire",
-		"patience": 60.0,
+		"gender": "f",
+		"patience": 62.0,
 		"line": "Nöbetten çıktım, %s; %s koyalım lütfen.",
 		"raw_line": "Oğlum bu tavuk hâlâ ötüyor, ocağı biraz daha yak da öyle kes!",
 		"burn_line": "Biraz yanmış bu, yorulmuşsun herhalde.",
@@ -30,7 +33,8 @@ const CUSTOMERS: Array[Dictionary] = [
 		"id": "kemal",
 		"name": "Kemal Dayı",
 		"role": "Emekli",
-		"patience": 68.0,
+		"gender": "m",
+		"patience": 70.0,
 		"line": "Evladım bana bir %s hazırla, içine %s at.",
 		"raw_line": "Çiğ kalmış oğlum, mideme oturur bu.",
 		"burn_line": "Bunu biraz kaçırmışsın evladım.",
@@ -40,7 +44,8 @@ const CUSTOMERS: Array[Dictionary] = [
 		"id": "turgay",
 		"name": "Turgay",
 		"role": "Taksici",
-		"patience": 42.0,
+		"gender": "m",
+		"patience": 46.0,
 		"line": "Acelem var usta! %s sar, %s olsun.",
 		"raw_line": "Yok abi bu çiğ, durakta bekleyemem şimdi!",
 		"burn_line": "Yaktın be usta, kömür gibi olmuş.",
@@ -50,24 +55,30 @@ const CUSTOMERS: Array[Dictionary] = [
 		"id": "muzeyyen",
 		"name": "Müzeyyen Teyze",
 		"role": "Komşu",
-		"patience": 58.0,
+		"gender": "f",
+		"patience": 60.0,
 		"line": "Oğlum güzelinden %s yap, %s koy.",
 		"raw_line": "Ay bu pişmemiş! Mahalleye rezil olursun sonra.",
-		"burn_line": "Kararmış bu kızım, ateşini kıs biraz.",
+		"burn_line": "Kararmış bu, ateşini kıs biraz.",
 		"good_line": "Mis gibi koktu valla, karşıdaki bunu yapamaz!",
 	},
 ]
 
 
-static func create_day_queue(count: int = 5) -> Array[Dictionary]:
+static func create_day_queue(count: int = 5, has_chicken: bool = true, has_beef: bool = false) -> Array[Dictionary]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.randomize()
 
-	var beef_unlocked: bool = bool(GameState.unlocked_stations.get("beef_doner", false))
-	var meat_modes: Array[String] = ["chicken"]
-	if beef_unlocked:
+	var meat_modes: Array[String] = []
+	if has_chicken:
+		meat_modes.append("chicken")
+	if has_beef:
+		meat_modes.append("beef")
+	if has_chicken and has_beef:
 		# Note: No "yarim tavuk, yarim et" — only Tavuk, Et, or Karisik!
-		meat_modes = ["chicken", "beef", "mixed"]
+		meat_modes.append("mixed")
+	if meat_modes.is_empty():
+		meat_modes.append("chicken")
 
 	var queue: Array[Dictionary] = []
 	for i in range(count):
@@ -85,19 +96,33 @@ static func create_day_queue(count: int = 5) -> Array[Dictionary]:
 
 		var text_toppings: String = ", ".join(wanted)
 		var base_line: String = str(cust["line"]) % [bread, text_toppings]
+		var wants_double_lavas: bool = (bread == "Lavaş" and rng.randf() < 0.45)
+		if wants_double_lavas:
+			base_line += " Çift lavaş olsun!"
+		var drink: String = ""
+		if rng.randf() < 0.65:
+			drink = DRINKS[rng.randi_range(0, DRINKS.size() - 1)]
+			base_line += " Yanına da %s." % drink
 		var prompt: String = "[%s] %s" % [meat_label, base_line]
 		var price: int = 85 if bread == "Lavaş" else 75
 		if meat_mode == "beef":
 			price += 35
 		elif meat_mode == "mixed":
 			price += 20
+		if wants_double_lavas:
+			price += 15
+		if drink != "":
+			price += 20
 
 		queue.append({
 			"customer_id": cust["id"],
 			"customer_name": cust["name"],
 			"customer_role": cust["role"],
+			"gender": cust["gender"],
 			"patience": float(cust["patience"]),
 			"bread": bread,
+			"drink": drink,
+			"wants_double_lavas": wants_double_lavas,
 			"meat_mode": meat_mode,
 			"meat_label": meat_label,
 			"toppings": wanted,
@@ -114,7 +139,9 @@ static func evaluate_order(
 	order: Dictionary,
 	chosen_bread: String,
 	topping_counts: Dictionary,
-	meat_slices: Array[Dictionary]
+	meat_slices: Array[Dictionary],
+	chosen_drink: String = "",
+	double_lavas: bool = false
 ) -> Dictionary:
 	var base_price: int = int(order.get("base_price", 80))
 	if meat_slices.is_empty():
@@ -132,6 +159,7 @@ static func evaluate_order(
 	var thick_count: int = 0
 	var chicken_count: int = 0
 	var beef_count: int = 0
+	var cold_count: int = 0
 	for s in meat_slices:
 		match str(s.get("cook", "raw")):
 			"raw":
@@ -142,6 +170,8 @@ static func evaluate_order(
 				crispy_count += 1
 		if str(s.get("thickness", "thin")) == "thick":
 			thick_count += 1
+		if bool(s.get("cold", false)):
+			cold_count += 1
 		if str(s.get("meat_type", "chicken")) == "beef":
 			beef_count += 1
 		else:
@@ -190,10 +220,21 @@ static func evaluate_order(
 		}
 
 	var score: int = 100
+	var wanted_drink: String = str(order.get("drink", ""))
+	var wants_double_lavas: bool = bool(order.get("wants_double_lavas", false))
+	var drink_match: bool = (wanted_drink == "" and chosen_drink == "") or (wanted_drink == chosen_drink)
 	if not meat_match:
 		score -= 35
 	if not bread_match:
 		score -= 22
+	if not drink_match:
+		score -= 12
+	if wants_double_lavas and not double_lavas:
+		score -= 14
+	elif not wants_double_lavas and double_lavas:
+		score -= 4
+	if cold_count > 0:
+		score -= 12
 	score -= missing_count * 12
 	score -= light_count * 5
 	score -= extra_count * 10
@@ -203,12 +244,18 @@ static func evaluate_order(
 	score = clampi(score, 20, 110)
 
 	var tip: int = 20 if score >= 95 else (10 if score >= 80 else 0)
-	var payment: int = base_price + tip if score >= 70 else int(base_price * 0.65)
-	var rep_delta: int = 5 if score >= 95 else (2 if score >= 75 else -2)
+	var payment: int = base_price + tip if score >= 70 else int(base_price * 0.72)
+	var rep_delta: int = 5 if score >= 95 else (2 if score >= 75 else -4)
 
 	var reaction: String
-	if not meat_match:
+	if wants_double_lavas and not double_lavas:
+		reaction = "Çift lavaş istemiştim usta, tek gelmiş."
+	elif not meat_match:
 		reaction = "Ben %s istemiştim usta!" % str(order.get("meat_label", "Tavuk"))
+	elif not drink_match and wanted_drink != "":
+		reaction = "Yanına %s istemiştim ama sağlık olsun." % wanted_drink
+	elif cold_count > 0:
+		reaction = "Et tepside biraz soğumuş usta."
 	elif score >= 90:
 		reaction = str(order.get("good_line", "Harika olmuş usta!"))
 	elif not bread_match:

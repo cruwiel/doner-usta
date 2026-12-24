@@ -4,6 +4,7 @@ class_name EsnafEvents
 
 const CHEAP_CHICKEN_COST: int = 90
 const QUALITY_CHICKEN_COST: int = 140
+const BEEF_SPIT_COST: int = 180
 const BRIBE_BASE_AMOUNT: int = 100
 const DEBT_PAYMENT_CHUNK: int = 100
 
@@ -14,11 +15,12 @@ const INSPECTOR_REASONS: Array[String] = [
 ]
 
 
-static func get_supplier_offer(day_number: int) -> Dictionary:
+static func get_supplier_offer(day_number: int, size_mult: float = 1.0) -> Dictionary:
 	var riza_trust: int = int(GameState.get_relationship_flag("riza", "trust_level", 0))
 	var discount: int = clampi(riza_trust * 5, 0, 20)
-	var cheap_price: int = maxi(60, CHEAP_CHICKEN_COST - discount)
-	var quality_price: int = maxi(100, QUALITY_CHICKEN_COST - discount)
+	var cheap_price: int = maxi(40, int(round(float(maxi(60, CHEAP_CHICKEN_COST - discount)) * size_mult)))
+	var quality_price: int = maxi(60, int(round(float(maxi(100, QUALITY_CHICKEN_COST - discount)) * size_mult)))
+	var beef_price: int = maxi(80, int(round(float(maxi(130, BEEF_SPIT_COST - discount)) * size_mult)))
 
 	var line: String
 	if GameState.debt >= 500:
@@ -35,12 +37,39 @@ static func get_supplier_offer(day_number: int) -> Dictionary:
 		"line": line,
 		"cheap_price": cheap_price,
 		"quality_price": quality_price,
+		"beef_price": beef_price,
 		"discount": discount,
 	}
 
 
-static func buy_chicken(quality: String, on_credit: bool) -> Dictionary:
-	var offer: Dictionary = get_supplier_offer(GameState.current_day)
+static func buy_beef(on_credit: bool, size_mult: float = 1.0) -> Dictionary:
+	var offer: Dictionary = get_supplier_offer(GameState.current_day, size_mult)
+	var price: int = int(offer["beef_price"])
+
+	if on_credit:
+		GameState.add_debt(price)
+		return {
+			"ok": true,
+			"message": "Rıza Usta: \"Dana şişi %d TL veresiye yazdım. Vadesini unutma.\"" % price,
+		}
+
+	if GameState.money < price:
+		return {
+			"ok": false,
+			"message": "Et döner için %d TL lazım. Veresiye alabilirsin." % price,
+		}
+
+	GameState.add_money(-price)
+	var prev_trust: int = int(GameState.get_relationship_flag("riza", "trust_level", 0))
+	GameState.set_relationship_flag("riza", "trust_level", mini(10, prev_trust + 1))
+	return {
+		"ok": true,
+		"message": "Rıza Usta: \"Taze dana şişin hazır usta!\""
+	}
+
+
+static func buy_chicken(quality: String, on_credit: bool, size_mult: float = 1.0) -> Dictionary:
+	var offer: Dictionary = get_supplier_offer(GameState.current_day, size_mult)
 	var price: int = int(offer["quality_price"]) if quality == "quality" else int(offer["cheap_price"])
 
 	if on_credit:
