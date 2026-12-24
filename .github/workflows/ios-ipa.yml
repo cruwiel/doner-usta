@@ -1,0 +1,89 @@
+name: iOS Unsigned IPA (Godot 4.8)
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_dir:
+        description: "Godot project subfolder"
+        required: false
+        default: "mahallede-bir-duman"
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-latest
+    env:
+      GODOT_VERSION: "4.8-stable"
+      PROJECT_DIR: ${{ inputs.project_dir || 'mahallede-bir-duman' }}
+      IOS_EXPORT_DIR: "build/ios"
+      IPA_NAME: "DonerUsta-unsigned.ipa"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.8 & iOS export templates
+        run: |
+          GODOT_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+          TPZ_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          curl -sSL -o /tmp/godot.zip "${GODOT_URL}"
+          unzip -q /tmp/godot.zip -d /tmp/godot_bin
+          chmod +x /tmp/godot_bin/Godot.app/Contents/MacOS/Godot
+          echo "GODOT_BIN=/tmp/godot_bin/Godot.app/Contents/MacOS/Godot" >> $GITHUB_ENV
+
+          curl -sSL -o /tmp/templates.tpz "${TPZ_URL}"
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
+          unzip -q /tmp/templates.tpz -d /tmp/tpz_extract
+          mv /tmp/tpz_extract/templates/* "$HOME/Library/Application Support/Godot/export_templates/4.8.stable/"
+
+      - name: Verify export_presets.cfg exists
+        run: |
+          if [ ! -f "${PROJECT_DIR}/export_presets.cfg" ]; then
+            echo "::error::Missing ${PROJECT_DIR}/export_presets.cfg — create an iOS preset named 'iOS' in Godot Editor first."
+            exit 1
+          fi
+
+      - name: Export Xcode project from Godot
+        run: |
+          mkdir -p "${IOS_EXPORT_DIR}"
+          "${GODOT_BIN}" --headless --path "${PROJECT_DIR}" --export-release "iOS" "../${IOS_EXPORT_DIR}/DonerUsta.xcodeproj"
+
+      - name: Build unsigned .ipa with xcodebuild
+        run: |
+          cd "${IOS_EXPORT_DIR}"
+          xcodebuild \
+            -project DonerUsta.xcodeproj \
+            -scheme DonerUsta \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+          mkdir -p Payload
+          cp -r DerivedData/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry "${IPA_NAME}" Payload
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: doner-usta-ios-unsigned
+          path: ${{ env.IOS_EXPORT_DIR }}/${{ env.IPA_NAME }}
+          if-no-files-found: error
+
+      - name: Set repository back to private (always)
+        if: always()
+        env:
+          REPO_ADMIN_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
+        run: |
+          if [ -z "${REPO_ADMIN_TOKEN}" ]; then
+            echo "::warning::REPO_ADMIN_TOKEN secret is not set; cannot revert repo visibility to private."
+            exit 0
+          fi
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X PATCH \
+            -H "Authorization: Bearer ${REPO_ADMIN_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${{ github.repository }}" \
+            -d '{"private":true}')
+          echo "Visibility revert HTTP status: ${HTTP_CODE}"
