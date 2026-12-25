@@ -235,18 +235,25 @@ func _notification(what: int) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	# Ignore emulated mouse events generated from touch on iOS to prevent double-firing.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		_pointer_pos = event.position
 		_pointer_inside = true
 		if event.pressed:
 			if _get_tray_rect().has_point(event.position):
+				accept_event()
 				tray_clicked.emit(meat_type)
 				return
 			if knife_equipped and meat_remaining > 0.0:
+				accept_event()
 				_begin_drag(event.position)
 		else:
 			_end_drag(event.position)
 	elif event is InputEventMouseMotion:
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		_pointer_pos = event.position
 		_pointer_inside = true
 		if _is_dragging:
@@ -257,9 +264,11 @@ func _gui_input(event: InputEvent) -> void:
 		_pointer_inside = event.pressed
 		if event.pressed:
 			if _get_tray_rect().has_point(event.position):
+				accept_event()
 				tray_clicked.emit(meat_type)
 				return
 			if knife_equipped and meat_remaining > 0.0:
+				accept_event()
 				_begin_drag(event.position)
 		else:
 			_end_drag(event.position)

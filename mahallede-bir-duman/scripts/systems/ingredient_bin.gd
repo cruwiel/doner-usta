@@ -10,7 +10,7 @@ var unit_cost: int = 2
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(58, 66)
+	custom_minimum_size = Vector2(62, 74)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	tooltip_text = "%s (%d TL)" % [ingredient_name, unit_cost]
 
@@ -21,7 +21,12 @@ func set_selected(selected: bool) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+	# Prevent iOS double-fire (ScreenTouch + emulated MouseButton toggling item right back off!)
+	if event is InputEventScreenTouch and event.pressed:
+		accept_event()
+		bin_selected.emit(ingredient_name)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION:
+		accept_event()
 		bin_selected.emit(ingredient_name)
 
 

@@ -39,13 +39,24 @@ func set_selected_bread(p_bread: String) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
-		var slot_h: float = (size.y - 12.0) / float(BREAD_ITEMS.size())
-		var idx: int = clampi(int((event.position.y - 6.0) / slot_h), 0, BREAD_ITEMS.size() - 1)
-		var picked: String = str(BREAD_ITEMS[idx]["id"])
-		selected_bread = picked
-		bread_selected.emit(picked)
-		queue_redraw()
+	# Ignore emulated mouse events from touch on iOS so each tap fires once.
+	var is_tap: bool = false
+	var tap_pos: Vector2 = Vector2.ZERO
+	if event is InputEventScreenTouch and event.pressed:
+		is_tap = true
+		tap_pos = event.position
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION:
+		is_tap = true
+		tap_pos = event.position
+	if not is_tap:
+		return
+	accept_event()
+	var slot_h: float = (size.y - 12.0) / float(BREAD_ITEMS.size())
+	var idx: int = clampi(int((tap_pos.y - 6.0) / slot_h), 0, BREAD_ITEMS.size() - 1)
+	var picked: String = str(BREAD_ITEMS[idx]["id"])
+	selected_bread = picked
+	bread_selected.emit(picked)
+	queue_redraw()
 
 
 func _draw() -> void:

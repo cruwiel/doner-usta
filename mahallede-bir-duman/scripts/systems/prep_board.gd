@@ -140,7 +140,10 @@ func _get_bread_rect() -> Rect2:
 
 
 func _gui_input(event: InputEvent) -> void:
+	# Ignore emulated mouse events generated from touch on iOS to prevent double-stamping.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		_pointer_pos = event.position
 		_pointer_inside = true
 		if event.pressed:
@@ -148,6 +151,8 @@ func _gui_input(event: InputEvent) -> void:
 		else:
 			_end_paint()
 	elif event is InputEventMouseMotion:
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		_pointer_pos = event.position
 		_pointer_inside = true
 		if _is_painting:
