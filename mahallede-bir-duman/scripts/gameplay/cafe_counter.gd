@@ -14,6 +14,7 @@ const TOPPINGS: Array[String] = ["Patates", "Turşu", "Domates", "Soğan", "Ket�
 const HEAT_NAMES: Array[String] = ["Kapalı", "Kısık", "Orta", "Yüksek"]
 const TRAY_COOL_SECONDS: float = 24.0
 
+@onready var root_margin: MarginContainer = $RootMargin
 @onready var top_stats_label: Label = %TopStatsLabel
 @onready var customer_portrait: TextureRect = %CustomerPortrait
 @onready var portrait_fallback: Label = %PortraitFallback
@@ -184,12 +185,36 @@ func _ready() -> void:
 	if SaveManager.has_save(0):
 		SaveManager.load_game(0)
 
+	_apply_safe_area_margins()
+	get_viewport().size_changed.connect(_apply_safe_area_margins)
+
 	_enter_morning_idle()
+
+
+func _apply_safe_area_margins() -> void:
+	# Keep background full-bleed (no black bars!) and push only UI inside Dynamic Island / home indicator safe zone.
+	var win_size := Vector2i(DisplayServer.window_get_size())
+	var safe: Rect2i = DisplayServer.get_display_safe_area()
+	if win_size.x <= 0 or win_size.y <= 0 or safe.size.x <= 0 or safe.size.y <= 0:
+		return
+	var vp_size: Vector2 = get_viewport_rect().size
+	var scale_x: float = vp_size.x / float(win_size.x)
+	var scale_y: float = vp_size.y / float(win_size.y)
+	var inset_l: int = maxi(12, int(ceil(float(safe.position.x) * scale_x)))
+	var inset_t: int = maxi(8, int(ceil(float(safe.position.y) * scale_y)))
+	var inset_r: int = maxi(12, int(ceil(float(maxi(0, win_size.x - safe.end.x)) * scale_x)))
+	var inset_b: int = maxi(8, int(ceil(float(maxi(0, win_size.y - safe.end.y)) * scale_y)))
+	root_margin.add_theme_constant_override("margin_left", inset_l)
+	root_margin.add_theme_constant_override("margin_top", inset_t)
+	root_margin.add_theme_constant_override("margin_right", inset_r)
+	root_margin.add_theme_constant_override("margin_bottom", inset_b)
 
 
 func _exit_tree() -> void:
 	if EventBus.game_saved.is_connected(_on_game_saved):
 		EventBus.game_saved.disconnect(_on_game_saved)
+	if get_viewport() != null and get_viewport().size_changed.is_connected(_apply_safe_area_margins):
+		get_viewport().size_changed.disconnect(_apply_safe_area_margins)
 
 
 func _active_spit() -> DonerSpitScript:
@@ -329,6 +354,8 @@ func _enter_morning_idle() -> void:
 	prep_board.set_hygiene_level(GameState.hygiene)
 	_chicken_tray_buffer.clear()
 	_beef_tray_buffer.clear()
+	_order_queue.clear()
+	_current_order_idx = 0
 	_clock_minutes = 540.0
 	_update_tray_buttons()
 	customer_name_label.text = "Dükkân Hazır — Şiş Boş"
@@ -347,12 +374,14 @@ func _close_morning_supplier() -> void:
 func _open_morning_supplier() -> void:
 	_is_day_closed = false
 	_is_modal_open = true
-	_inspection_done_today = false
 	closing_panel.visible = false
 	inspector_panel.visible = false
 	market_panel.visible = false
-	DayCycleManager.current_phase = DayCycleManager.Phase.MORNING
-	EventBus.phase_changed.emit(DayCycleManager.get_phase_name())
+	# Keep SERVICE phase if the shop is already open so mid-day restocks never reset the day!
+	if _order_queue.is_empty():
+		_inspection_done_today = false
+		DayCycleManager.current_phase = DayCycleManager.Phase.MORNING
+		EventBus.phase_changed.emit(DayCycleManager.get_phase_name())
 
 	var offer: Dictionary = EsnafEventsScript.get_supplier_offer(GameState.current_day, _spit_size_mult)
 	morning_title_label.text = str(offer["title"])
@@ -410,7 +439,7 @@ func _handle_supplier_buy(quality: String, on_credit: bool) -> void:
 	chicken_spit.reset_spit()
 	chicken_spit.meat_remaining = 100.0 * _spit_size_mult
 	chicken_spit.set_heat_level(DonerSpitScript.HeatLevel.MEDIUM)
-	if DayCycleManager.current_phase == DayCycleManager.Phase.MORNING:
+	if _order_queue.is_empty():
 		_begin_service_day()
 	else:
 		_sync_heat_ui()
@@ -429,9 +458,11 @@ func _handle_beef_buy(on_credit: bool) -> void:
 	beef_spit.reset_spit()
 	beef_spit.meat_remaining = 100.0 * _spit_size_mult
 	beef_spit.set_heat_level(DonerSpitScript.HeatLevel.OFF)
-	if DayCycleManager.current_phase == DayCycleManager.Phase.MORNING:
+	if _order_queue.is_empty():
 		_begin_service_day()
 	else:
+		spit_switch_btn.visible = true
+		tray_beef_btn.visible = true
 		_sync_heat_ui()
 		_refresh_hud()
 	reaction_label.text = str(res["message"])
@@ -533,6 +564,8 @@ func _begin_service_day() -> void:
 	prep_board.set_hygiene_level(GameState.hygiene)
 	_chicken_tray_buffer.clear()
 	_beef_tray_buffer.clear()
+	_order_queue.clear()
+	_current_order_idx = 0
 	_clock_minutes = 540.0
 	_update_tray_buttons()
 	_sync_heat_ui()

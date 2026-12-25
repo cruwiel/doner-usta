@@ -97,14 +97,19 @@ func _draw() -> void:
 
 		match ingredient_name:
 			"Patates":
-				# Packed golden pixel fries filling the entire pan!
-				draw_rect(Rect2(ix, iy, iw, ih), Color(0.84, 0.60, 0.16), true)
+				# Packed golden textured pixel fries with toasted ends & salt specks!
+				draw_rect(Rect2(ix, iy, iw, ih), Color(0.70, 0.44, 0.12), true)
 				for row in range(6):
 					for col_i in range(3):
-						var fx: float = ix + float(col_i) * (iw / 3.0) + (2.0 if row % 2 == 0 else -1.0)
+						var fx: float = clampf(ix + float(col_i) * (iw / 3.0) + (2.0 if row % 2 == 0 else -1.0), ix, ix + iw - 15)
 						var fy: float = iy + float(row) * (ih / 6.0)
-						var fcol: Color = Color(0.98, 0.80, 0.26) if (row + col_i) % 2 == 0 else Color(0.90, 0.68, 0.18)
-						_draw_pixel_rect(clampf(fx, ix, ix + iw - 14), fy, minf(16, iw - 2), 6, fcol, true)
+						var fcol: Color = Color(0.98, 0.80, 0.24) if (row + col_i) % 2 == 0 else Color(0.90, 0.68, 0.16)
+						_draw_pixel_rect(fx, fy, 16, 6, fcol, true)
+						# Toasted end + butter highlight + salt dot
+						_draw_pixel_rect(fx + 1, fy + 1, 3, 4, Color(0.74, 0.44, 0.10))
+						_draw_pixel_rect(fx + 4, fy + 1, 9, 1, Color(1.0, 0.92, 0.56))
+						if (row + col_i) % 2 == 0:
+							_draw_pixel_rect(fx + 8, fy + 3, 1, 1, Color(1.0, 0.98, 0.94))
 			"Turşu":
 				# Packed overlapping green pickle chips edge-to-edge!
 				draw_rect(Rect2(ix, iy, iw, ih), Color(0.24, 0.40, 0.14), true)

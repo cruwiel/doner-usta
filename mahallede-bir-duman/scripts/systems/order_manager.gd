@@ -223,6 +223,11 @@ static func evaluate_order(
 	var wanted_drink: String = str(order.get("drink", ""))
 	var wants_double_lavas: bool = bool(order.get("wants_double_lavas", false))
 	var drink_match: bool = (wanted_drink == "" and chosen_drink == "") or (wanted_drink == chosen_drink)
+	var total_meat: int = meat_slices.size()
+	if total_meat < 2:
+		score -= 28
+	elif total_meat < 3:
+		score -= 10
 	if not meat_match:
 		score -= 35
 	if not bread_match:
@@ -241,14 +246,29 @@ static func evaluate_order(
 	score -= thick_count * 6
 	if crispy_count > 0:
 		score += 10
-	score = clampi(score, 20, 110)
+	score = clampi(score, 0, 110)
 
-	var tip: int = 20 if score >= 95 else (10 if score >= 80 else 0)
-	var payment: int = base_price + tip if score >= 70 else int(base_price * 0.72)
-	var rep_delta: int = 5 if score >= 95 else (2 if score >= 75 else -4)
+	# Refund / reduced pay when the customer is disappointed!
+	var tip: int = 20 if score >= 95 else (10 if score >= 82 else 0)
+	var payment: int
+	var rep_delta: int
+	if score >= 75:
+		payment = base_price + tip
+		rep_delta = 5 if score >= 95 else 2
+	elif score >= 50:
+		payment = int(round(float(base_price) * 0.50))
+		rep_delta = -4
+	else:
+		# Very bad order: customer demands refund / refuses to pay!
+		payment = 0
+		rep_delta = -8
 
 	var reaction: String
-	if wants_double_lavas and not double_lavas:
+	if score < 50:
+		reaction = "Kusura bakma usta, bu olmamış — geri veriyorum, para ödemem!"
+	elif total_meat < 2:
+		reaction = "Tek parça et mi konur usta? Bu ekmek bomboş, yarısını öderim!"
+	elif wants_double_lavas and not double_lavas:
 		reaction = "Çift lavaş istemiştim usta, tek gelmiş."
 	elif not meat_match:
 		reaction = "Ben %s istemiştim usta!" % str(order.get("meat_label", "Tavuk"))

@@ -360,8 +360,15 @@ func _draw_tool_shape(tool_name: String, center: Vector2, alpha: float = 1.0) ->
 		"Et":
 			_draw_pixel_meat_strip(Vector2(x, y), Color(0.45, 0.22, 0.13), 50.0, 16.0, alpha)
 		"Patates":
-			draw_rect(Rect2(x - 19, y - 4, 38, 9), Color(0.96, 0.78, 0.24, alpha), true)
-			draw_rect(Rect2(x - 19, y - 4, 38, 9), Color(0.58, 0.38, 0.08, alpha), false, 1.5)
+			# Textured crispy pixel-art French fry (golden body, toasted ends, highlight & salt!)
+			draw_rect(Rect2(x - 20, y - 4, 40, 9), Color(0.24, 0.14, 0.05, alpha), true)
+			draw_rect(Rect2(x - 19, y - 3, 38, 7), Color(0.95, 0.76, 0.22, alpha), true)
+			draw_rect(Rect2(x - 19, y - 3, 5, 7), Color(0.76, 0.46, 0.12, alpha), true)
+			draw_rect(Rect2(x + 14, y - 3, 5, 7), Color(0.76, 0.46, 0.12, alpha), true)
+			draw_rect(Rect2(x - 14, y - 3, 28, 2), Color(1.0, 0.90, 0.48, alpha), true)
+			draw_rect(Rect2(x - 8, y + 1, 16, 2), Color(0.84, 0.58, 0.12, alpha), true)
+			draw_rect(Rect2(x - 6, y - 2, 2, 2), Color(0.99, 0.97, 0.92, alpha), true)
+			draw_rect(Rect2(x + 5, y, 2, 2), Color(0.99, 0.97, 0.92, alpha), true)
 		"Domates":
 			draw_circle(Vector2(x, y), 18.0, Color(0.84, 0.22, 0.16, alpha))
 			draw_arc(Vector2(x, y), 18.0, 0.0, TAU, 16, Color(0.42, 0.09, 0.07, alpha), 1.8)
